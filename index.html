@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Latent-Grid Framework for Fast CFD Surrogates</title>
+<meta name="description" content="A framework that encodes a flow problem once into a small 3D latent grid and answers queries at any point, with models for server rooms, for wings, cars and aircraft, and for 3D wakes over time.">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#1c2127;--text:#333b45;--muted:#5d6672;--rule:#dfe3e8;--tint:#f5f7f9;--link:#1a58a8;
+ --accent:#1a58a8;--grid:#e6e9ed;--axis:#8f98a3;--s-ours:#257de0;--s-other:#7f8995;--s-alt:#b98a45;--s-stock:#7f8995;--s-probe:#b98a45;
+ --serif:"Iowan Old Style",Charter,Palatino,"Palatino Linotype",Georgia,serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px;-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--text);font:18px/1.58 var(--serif)}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:#fff;padding:6px 10px;z-index:9}
+.page{max-width:928px;margin:0 auto;padding:60px 24px 80px}
+.toc{display:none}
+header{text-align:center}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.14;letter-spacing:-.012em;color:var(--ink);margin:0 auto;max-width:17em;text-wrap:balance}
+.by{margin:18px 0 0;font-size:19px}
+.buttons{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:22px 0 0}
+.buttons a{border:1px solid #c8ced6;border-radius:999px;padding:6px 18px;font-size:16px;color:var(--ink);text-decoration:none;background:#fff}
+.buttons a:hover{border-color:var(--accent);color:var(--accent)}
+.buttons small{font-size:14px;color:var(--muted)}
+.tldr{margin:34px auto 0;border:1px solid var(--rule);border-radius:8px;padding:18px 24px}
+.tldr p{margin:0}
+b,strong{color:var(--ink)}
+figure{margin:28px 0 0}
+figure img,figure video{display:block;width:100%;height:auto;border-radius:4px}
+figcaption{margin:10px auto 0;font-size:15.5px;line-height:1.48;color:var(--muted);text-align:center;max-width:50em;text-wrap:pretty}
+section{margin-top:68px}
+h2{font-size:30px;line-height:1.2;color:var(--ink);margin:0 0 14px;letter-spacing:-.006em}
+h3{font-size:22px;line-height:1.28;color:var(--ink);margin:46px 0 8px}
+h2+h3{margin-top:22px}
+section p{margin:0 0 14px;text-wrap:pretty}
+.abstract p{text-align:left}
+.legend{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:15.5px;margin:0 0 10px}
+.legend i{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:7px;vertical-align:-1px;background:var(--s-other)}
+.legend .o{background:var(--s-ours)}.legend .a{background:var(--s-alt)}
+.plot{max-width:720px;margin:24px auto 0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:22px}
+.pair svg{display:block}
+.chart{position:relative;min-height:40px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text,.diagram text,.curve text{font-family:var(--serif)}
+.chart text{fill:var(--text)}
+.chart .tick{font-size:13px;fill:var(--muted)}
+.chart .rowlab{font-size:15px}
+.chart .val{font-size:14px;fill:var(--ink);font-variant-numeric:tabular-nums}
+.chart .grid{stroke:var(--grid)}.chart .base{stroke:var(--axis)}
+.chart .s-ours{fill:var(--s-ours)}.chart .s-other{fill:var(--s-other)}.chart .s-alt{fill:var(--s-alt)}.chart .s-stock{fill:var(--s-stock)}
+.chart .ptitle{font-size:14px;font-weight:700;fill:var(--ink)}
+.chart .miss{font-size:13.5px;font-style:italic;fill:var(--muted)}
+.chart .hit{fill:transparent;outline:none}.chart .hit:focus-visible{stroke:var(--accent);stroke-width:2}
+.chart .on .bar{opacity:.8}
+.tip{position:absolute;transform:translate(-50%,calc(-100% - 6px));background:#fff;border:1px solid #c8ced6;border-radius:6px;padding:6px 10px;font-size:14px;line-height:1.4;white-space:nowrap;pointer-events:none;box-shadow:0 3px 12px rgba(20,30,45,.12);z-index:3}
+.tip strong{display:block}.tip[hidden]{display:none}.tip .key{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.diagram svg{display:block;width:100%;height:auto}.diagram .narrow{display:none;max-width:420px;margin:0 auto}
+.diagram text{fill:var(--text)}.diagram .t{font-weight:700;fill:var(--ink)}.diagram .m{fill:var(--muted)}.diagram .a{fill:var(--accent);font-weight:700}
+.pause{display:block;margin:10px 0 -32px auto;font:14.5px var(--serif);padding:3px 12px;border:1px solid #c8ced6;border-radius:6px;background:#fff;color:var(--ink);cursor:pointer}.pause~figcaption{max-width:calc(100% - 190px)}
+.tbl{overflow-x:auto;margin:24px 0 0}
+table{border-collapse:collapse;margin:0 auto;min-width:min(100%,560px);font-size:16px;line-height:1.4;font-variant-numeric:tabular-nums}
+caption{caption-side:bottom;padding-top:10px;font-size:15.5px;line-height:1.48;color:var(--muted);text-align:center;text-wrap:pretty}
+thead th{border-top:1.5px solid var(--ink);border-bottom:1px solid #9aa3ad;font-weight:600;color:var(--ink)}
+th,td{padding:8px 14px;text-align:left;vertical-align:top}
+th+th,td+td{text-align:right}.words th+th,.words td+td{text-align:left}
+.two tr:first-child th{border-bottom:0;padding-bottom:0}.two tr:first-child th[rowspan]{border-bottom:1px solid #9aa3ad;vertical-align:bottom;padding-bottom:8px}.two tr+tr th{border-top:0;text-align:right}
+tbody tr:last-child td{border-bottom:1.5px solid var(--ink)}
+tbody tr+tr td{border-top:1px solid #eceff2}
+.first td{font-weight:600;color:var(--ink)}
+details{margin:22px 0 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+details+details{margin-top:0;border-top:0}
+summary{cursor:pointer;padding:10px 2px;font-size:16.5px;color:var(--link)}
+.fold{padding:2px 2px 20px;font-size:16.5px;line-height:1.55}
+.fold p{margin:12px 0 0}.fold ol{margin:12px 0 0;padding-left:1.3em}.fold li{margin:0 0 4px}
+.fold h4{margin:22px 0 0;font-size:17.5px;color:var(--ink)}
+.bib{position:relative;background:var(--tint);border:1px solid var(--rule);border-radius:6px}
+.bib pre{margin:0;padding:18px 20px;overflow-x:auto;font:14.5px/1.55 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.bib button{position:absolute;right:10px;top:10px;font:15px var(--serif);padding:4px 14px;border:1px solid #c8ced6;border-radius:6px;background:#fff;color:var(--ink);cursor:pointer}
+@media(min-width:1180px){
+ .toc{display:block;position:fixed;left:28px;top:72px;width:170px;font-size:15px;line-height:1.35}
+ .toc a{display:block;padding:5px 0 5px 12px;border-left:2px solid var(--rule);color:var(--muted);text-decoration:none}
+ .toc a:hover{color:var(--ink)}.toc a[aria-current]{border-color:var(--accent);color:var(--ink);font-weight:600}
+ .page{margin-left:max(214px,calc(50% - 464px))}
+}
+@media(max-width:700px){
+ body{font-size:17px}.page{padding:36px 18px 60px}section{margin-top:54px}h2{font-size:26px}h3{font-size:20.5px;margin-top:38px}
+ .pause{margin-bottom:0}.pause~figcaption{max-width:none}
+ .pair{grid-template-columns:1fr}.diagram .wide{display:none}.diagram .narrow{display:block}
+ table{font-size:15px;min-width:100%}th,td{padding:7px 8px}#t-models,#t-wakefew,#t-surf,#t-speed{font-size:13.5px}#t-models :is(th,td),#t-wakefew :is(th,td),#t-surf :is(th,td),#t-speed :is(th,td){padding:6px 4px}.bib pre{padding-top:52px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="skip" href="#overview">Skip to content</a>
+<nav class="toc" id="nav-links" aria-label="Page contents"><a href="#top">Summary</a><a href="#overview">Overview</a><a href="#rooms">Server rooms</a><a href="#surfaces">Wings, cars, aircraft</a><a href="#wakes">3D wakes over time</a><a href="#gpu">GPU work</a><a href="#choices">Design choices</a><a href="#scope">Scope and caveats</a><a href="#citation">BibTeX</a></nav>
+<main class="page" id="top">
+<header>
+  <h1>A Latent-Grid Framework for Fast CFD Surrogates</h1>
+  <p class="by">Steven Yang, Columbia University</p>
+  <div class="buttons"><a href="#" title="Coming soon">Code <small>(coming soon)</small></a><a href="#citation">BibTeX</a></div>
+</header>
+<div class="tldr">
+  <p><b>TL;DR.</b> We train fast CFD surrogates that encode a simulation's input once into a <b>small 3D latent grid</b> and read it at any query point. On 192 unseen server rooms, temperature error is 0.23 °C against 0.42 °C for PhysicsNeMo's UNet.</p>
+</div>
+<figure><img src="media/rooms_temp.png" alt="Air temperature in a typical development room, seen from above. Average error over the whole room: ours 0.10 °C, PhysicsNeMo UNet 0.24 °C, Transolver 0.58 °C."><figcaption>Air temperature in a typical development room, seen from above. Average error over the whole room: ours 0.10 °C, PhysicsNeMo UNet 0.24 °C, Transolver 0.58 °C.</figcaption></figure>
+
+<section id="overview">
+  <h2>Overview</h2>
+  <p>A residual CNN encodes the input into a small 3D latent grid, and a decoder reads that grid at any query point. The framework gives three models with separate weights: a rooms model, a surface model for wings, cars and aircraft, and a 3D wake forecaster. Only the wake forecaster adds a predictor, which steps the latent forward and is trained with a JEPA loss. The framework extends <a href="https://arxiv.org/abs/2605.05586">AeroJEPA</a> and is built on <a href="https://github.com/NVIDIA/physicsnemo">NVIDIA PhysicsNeMo</a>, with custom kernels in CUDA C++ and Warp.</p>
+  <figure class="diagram"><svg class="wide" viewBox="0 -14 1000 304" role="img" aria-label="Method: one flow frame is encoded into a compact latent grid; a predictor rolls the latent forward in time; a decoder reads any point at any step. In training, the predicted latent is matched to the encoded true future frame."><defs><marker id="g1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#8b95a1"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#1d5fb4"/></marker></defs><rect x="4" y="40" width="160" height="74" rx="10" fill="#fff" stroke="#cfd5dd" stroke-width="1.4"/><text class="t" x="84.0" y="73.0" text-anchor="middle" font-size="16">One flow frame</text><text x="84.0" y="94.0" text-anchor="middle" font-size="14.5">131,072 points</text><path d="M166 77H196" fill="none" stroke="#8b95a1" stroke-width="1.6" marker-end="url(#g1)"/><rect x="200" y="40" width="160" height="74" rx="10" fill="#fff" stroke="#cfd5dd" stroke-width="1.4"/><text class="t" x="280.0" y="73.0" text-anchor="middle" font-size="16">3D encoder</text><text x="280.0" y="94.0" text-anchor="middle" font-size="14.5">residual CNN</text><path d="M362 77H392" fill="none" stroke="#8b95a1" stroke-width="1.6" marker-end="url(#g1)"/><rect x="396" y="40" width="170" height="74" rx="10" fill="#e8f0fb" stroke="#1d5fb4" stroke-width="1.4"/><text class="t" x="481.0" y="73.0" text-anchor="middle" font-size="16">Latent grid</text><text x="481.0" y="94.0" text-anchor="middle" font-size="14.5">15,360 numbers</text><path d="M568 77H598" fill="none" stroke="#8b95a1" stroke-width="1.6" marker-end="url(#g1)"/><rect x="602" y="40" width="170" height="74" rx="10" fill="#e8f0fb" stroke="#1d5fb4" stroke-width="1.4"/><text class="t" x="687.0" y="73.0" text-anchor="middle" font-size="16">Predictor</text><text x="687.0" y="94.0" text-anchor="middle" font-size="14.5">rolls the latent</text><path d="M774 77H804" fill="none" stroke="#8b95a1" stroke-width="1.6" marker-end="url(#g1)"/><rect x="808" y="40" width="188" height="74" rx="10" fill="#fff" stroke="#cfd5dd" stroke-width="1.4"/><text class="t" x="902.0" y="73.0" text-anchor="middle" font-size="16">Point decoder</text><text x="902.0" y="94.0" text-anchor="middle" font-size="14.5">any point, any step</text><path d="M740 38V14H636V36" fill="none" stroke="#8b95a1" stroke-width="1.6" marker-end="url(#g1)"/><text class="m" x="688" y="4" text-anchor="middle" font-size="13.5">next step</text><rect x="200" y="200" width="160" height="74" rx="10" fill="#fff" stroke="#cfd5dd" stroke-width="1.4"/><text class="t" x="280.0" y="233.0" text-anchor="middle" font-size="16">3D encoder</text><text x="280.0" y="254.0" text-anchor="middle" font-size="14.5">true future frame</text><path d="M362 237H598" fill="none" stroke="#1d5fb4" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#a1)"/><rect x="602" y="200" width="170" height="74" rx="10" fill="#e8f0fb" stroke="#1d5fb4" stroke-width="1.4"/><text class="t" x="687.0" y="233.0" text-anchor="middle" font-size="16">JEPA loss</text><text x="687.0" y="254.0" text-anchor="middle" font-size="14.5">match the latents</text><path d="M687 116V196" fill="none" stroke="#1d5fb4" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#a1)"/><text class="a" x="480" y="226" text-anchor="middle" font-size="14.5">training only</text></svg><svg class="narrow" viewBox="0 0 400 560" role="img" aria-label="Method: one flow frame is encoded into a compact latent grid; a predictor rolls the latent forward in time; a decoder reads any point at any step. In training, the predicted latent is matched to the encoded true future frame."><defs><marker id="g2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#8b95a1"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#1d5fb4"/></marker></defs><rect x="20" y="8" width="360" height="66" rx="10" fill="#fff" stroke="#cfd5dd" stroke-width="1.4"/><text class="t" x="200.0" y="37.0" text-anchor="middle" font-size="16">One flow frame</text><text x="200.0" y="58.0" text-anchor="middle" font-size="14.5">131,072 points</text><path d="M200 75V95" fill="none" stroke="#8b95a1" stroke-width="1.6" marker-end="url(#g2)"/><rect x="20" y="98" width="360" height="66" rx="10" fill="#fff" stroke="#cfd5dd" stroke-width="1.4"/><text class="t" x="200.0" y="127.0" text-anchor="middle" font-size="16">3D encoder</text><text x="200.0" y="148.0" text-anchor="middle" font-size="14.5">residual CNN</text><path d="M200 165V185" fill="none" stroke="#8b95a1" stroke-width="1.6" marker-end="url(#g2)"/><rect x="20" y="188" width="360" height="66" rx="10" fill="#e8f0fb" stroke="#1d5fb4" stroke-width="1.4"/><text class="t" x="200.0" y="217.0" text-anchor="middle" font-size="16">Latent grid</text><text x="200.0" y="238.0" text-anchor="middle" font-size="14.5">15,360 numbers</text><path d="M200 255V275" fill="none" stroke="#8b95a1" stroke-width="1.6" marker-end="url(#g2)"/><rect x="20" y="278" width="360" height="66" rx="10" fill="#e8f0fb" stroke="#1d5fb4" stroke-width="1.4"/><text class="t" x="200.0" y="307.0" text-anchor="middle" font-size="16">Predictor</text><text x="200.0" y="328.0" text-anchor="middle" font-size="14.5">rolls the latent forward, step by step</text><path d="M200 345V365" fill="none" stroke="#8b95a1" stroke-width="1.6" marker-end="url(#g2)"/><rect x="20" y="368" width="360" height="66" rx="10" fill="#fff" stroke="#cfd5dd" stroke-width="1.4"/><text class="t" x="200.0" y="397.0" text-anchor="middle" font-size="16">Point decoder</text><text x="200.0" y="418.0" text-anchor="middle" font-size="14.5">any point, any step</text><rect x="20" y="480" width="360" height="66" rx="10" fill="#e8f0fb" stroke="#1d5fb4" stroke-width="1.4"/><text class="t" x="200.0" y="509.0" text-anchor="middle" font-size="16">JEPA loss (training only)</text><text x="200.0" y="530.0" text-anchor="middle" font-size="14.5">predicted latent = encoded true future</text></svg><figcaption>The 3D wake forecaster. The forecast runs entirely in the latent; the flow is decoded only where and when it is needed.</figcaption></figure>
+  <h3>Three models, one design</h3>
+  <div class="tbl"><table id="t-models" class="words"><caption>The three frozen models. Each result on this page comes from exactly one of them.</caption>
+    <thead><tr><th>Model</th><th>Latent grid</th><th>Decoder reads</th><th>Training loss</th><th>Weights</th></tr></thead>
+    <tbody><tr><td>Rooms model (steady)</td><td>1 cell per 8, 32 numbers each</td><td>latent only</td><td>supervised</td><td>9.8M</td></tr>
+    <tr><td>Surface model (steady)</td><td>1 cell per 4, 16 numbers each</td><td>latent, nearby points, attention</td><td>supervised</td><td>16.5M</td></tr>
+    <tr><td>3D wake forecaster (over time)</td><td>15,360 numbers</td><td>latent from the predictor</td><td>supervised + JEPA</td><td>19.3M</td></tr></tbody></table></div>
+  <details><summary>The recipe step by step</summary><div class="fold">
+    <ol><li>Put the input on a 3D grid and encode it once, with a residual CNN, into a small latent grid.</li>
+    <li>Answer any query point by reading the latent grid at that position.</li>
+    <li>If the input is a surface, let the decoder also read the nearest input points and attend to a set of anchor points.</li>
+    <li>If the flow changes over time, add a predictor that steps the latent forward, and train it to match the latent of the true future frame (the JEPA loss).</li>
+    <li>Train on randomly sampled query points against the solver's answer.</li></ol>
+    <p>The latent grid has one cell per 8 (or 4) input cells along each axis. The surface decoder reads the latent at the query point and the 16 nearest input points, then attends to 1,024 anchor points. The rooms model shares the encoder and latent grid with the surface model, but not its nearby-point read or attention decoder, which gave no gain on rooms. The 3D wake model adds the JEPA loss on top of the supervised one.</p>
+    <p><b>Steady flow</b> is flow that has settled: for a given shape and operating condition there is one answer, and the model predicts it in a single pass. <b>Flow over time</b> keeps changing, as in the swirling wake behind a cylinder, so the model must forecast it step by step.</p>
+  </div></details>
+</section>
+
+<section id="abstract" class="abstract">
+  <h2>Abstract</h2>
+  <p>We train fast CFD surrogates that encode a simulation's input once into a small 3D latent grid and read it at any query point. On 192 held-out server rooms, temperature error is 0.23 °C against 0.42 °C for PhysicsNeMo's UNet after the same hour of training. On validation rooms, the rooms model passes the UNet's error in °C with half the training time, or a quarter of the simulations. On held-out wings, the surface model has lower error than AeroJEPA, 0.091 against 0.110. On held-out aircraft it has lower error than a Transolver, 0.087 against 0.093, and on cars it is level with a tuned Transolver. On held-out wakes, the forecaster has lower error than a Transolver from step 10 to step 99; a JEPA loss keeps long forecasts stable.</p>
+</section>
+
+<section id="rooms">
+  <h2>Server rooms</h2>
+  <p><b>On 192 unseen server rooms, the rooms model's mean temperature error is 0.23 °C; PhysicsNeMo's UNet reaches 0.42 °C.</b> Both trained for one hour on the same 96 simulated rooms. On validation rooms, ours passes the UNet's error in °C with half the training time, or a quarter of the simulations.</p>
+  <figure class="plot"><div class="chart" data-chart="bars" data-table="t-rooms" data-label="Held-out room temperature error" data-panels='[{"key":"t","title":"Mean temperature error (°C), lower is better","max":1,"ticks":[],"dp":2}]'></div>
+  <figcaption>PhysicsNeMo-Datacenter-CFD, 192 held-out rooms. Ours is the rooms model.</figcaption></figure>
+  <figure><img src="media/rooms_err.png" alt="Error in the same slice. Darker is worse." loading="lazy"><figcaption>Error in the slice shown at the top of the page. Darker is worse.</figcaption></figure>
+  <details><summary>Held-out numbers, with 96 and 666 training rooms</summary><div class="fold">
+    <div class="tbl"><table id="t-rooms"><caption>PhysicsNeMo-Datacenter-CFD, 192 held-out rooms; every model trained on the same 96 rooms for one hour</caption>
+      <thead><tr><th>Model</th><th data-panel="t">Error (°C)</th></tr></thead>
+      <tbody><tr data-series="ours"><td>Ours</td><td>0.229</td></tr><tr data-series="other"><td>PhysicsNeMo UNet</td><td>0.421</td></tr>
+      <tr data-series="other"><td>Transolver (tuned)</td><td>0.700</td></tr><tr data-series="other"><td>AeroJEPA</td><td>0.959</td></tr></tbody></table></div>
+    <p>With 666 training rooms and four hours each, on the same 192 held-out rooms: ours 0.177 °C (two GPUs), UNet 0.296 °C (one GPU). The rooms model has 9.8M weights and the UNet 33.0M.</p>
+  </div></details>
+
+  <h3>Less training time</h3>
+  <p><b>In °C, the rooms model passes every UNet run with half the training time.</b> After 30 minutes, its temperature (°C), velocity and pressure errors are below what each of four UNet runs reaches after 60. Five of its runs end between 0.176 and 0.182 °C; the UNet runs end between 0.32 and 0.73 °C.</p>
+  <figure><div class="pair"><div><svg class="curve" viewBox="0 0 460 300" role="img" aria-label="96 training rooms: error on 24 validation rooms" style="width:100%;height:auto;font-family:inherit"><text x="50" y="18" font-size="14.5" font-weight="700" fill="#1b1f24">96 training rooms: error on 24 validation rooms</text><line x1="50" x2="448" y1="254.0" y2="254.0" stroke="#e7e7e7"/><text x="44" y="258.0" font-size="13" text-anchor="end" fill="#5d6672">1%</text><line x1="50" x2="448" y1="199.0" y2="199.0" stroke="#e7e7e7"/><text x="44" y="203.0" font-size="13" text-anchor="end" fill="#5d6672">2%</text><line x1="50" x2="448" y1="144.0" y2="144.0" stroke="#e7e7e7"/><text x="44" y="148.0" font-size="13" text-anchor="end" fill="#5d6672">3%</text><line x1="50" x2="448" y1="89.0" y2="89.0" stroke="#e7e7e7"/><text x="44" y="93.0" font-size="13" text-anchor="end" fill="#5d6672">4%</text><line x1="50" x2="448" y1="34.0" y2="34.0" stroke="#e7e7e7"/><text x="44" y="38.0" font-size="13" text-anchor="end" fill="#5d6672">5%</text><text x="50.0" y="270" font-size="13" text-anchor="middle" fill="#5d6672">0</text><text x="146.3" y="270" font-size="13" text-anchor="middle" fill="#5d6672">15</text><text x="242.6" y="270" font-size="13" text-anchor="middle" fill="#5d6672">30</text><text x="338.9" y="270" font-size="13" text-anchor="middle" fill="#5d6672">45</text><text x="435.2" y="270" font-size="13" text-anchor="middle" fill="#5d6672">60</text><text x="249.0" y="292" font-size="13.5" text-anchor="middle" fill="#5d6672">Training time (minutes)</text><path d="M146.3 70.8 L242.6 82.9 L338.9 113.8 L435.2 119.8" fill="none" stroke="#8b95a1" stroke-width="2.2" stroke-dasharray="5 4"/><circle cx="146.3" cy="70.8" r="2.6" fill="#8b95a1"/><circle cx="242.6" cy="82.9" r="2.6" fill="#8b95a1"/><circle cx="338.9" cy="113.8" r="2.6" fill="#8b95a1"/><circle cx="435.2" cy="119.8" r="2.6" fill="#8b95a1"/><text x="431.2" y="103.8" font-size="13.5" text-anchor="end" fill="#5d6672">UNet, four runs</text><path d="M127.0 67.0 L204.1 75.2 L281.1 101.7 L358.1 129.2 L435.2 167.7" fill="none" stroke="#8b95a1" stroke-width="2.2" stroke-dasharray="5 4"/><circle cx="127.0" cy="67.0" r="2.6" fill="#8b95a1"/><circle cx="204.1" cy="75.2" r="2.6" fill="#8b95a1"/><circle cx="281.1" cy="101.7" r="2.6" fill="#8b95a1"/><circle cx="358.1" cy="129.2" r="2.6" fill="#8b95a1"/><circle cx="435.2" cy="167.7" r="2.6" fill="#8b95a1"/><text x="431.2" y="159.7" font-size="13.5" text-anchor="end" fill="#5d6672"></text><path d="M127.0 58.2 L204.1 72.5 L281.1 168.8 L358.1 181.4 L435.2 193.0" fill="none" stroke="#8b95a1" stroke-width="2.2"/><circle cx="127.0" cy="58.2" r="2.6" fill="#8b95a1"/><circle cx="204.1" cy="72.5" r="2.6" fill="#8b95a1"/><circle cx="281.1" cy="168.8" r="2.6" fill="#8b95a1"/><circle cx="358.1" cy="181.4" r="2.6" fill="#8b95a1"/><circle cx="435.2" cy="193.0" r="2.6" fill="#8b95a1"/><text x="431.2" y="175.0" font-size="13.5" text-anchor="end" fill="#5d6672"></text><path d="M146.3 151.7 L242.6 182.5 L338.9 190.8 L435.2 199.5" fill="none" stroke="#8b95a1" stroke-width="2.2"/><circle cx="146.3" cy="151.7" r="2.6" fill="#8b95a1"/><circle cx="242.6" cy="182.5" r="2.6" fill="#8b95a1"/><circle cx="338.9" cy="190.8" r="2.6" fill="#8b95a1"/><circle cx="435.2" cy="199.5" r="2.6" fill="#8b95a1"/><text x="431.2" y="195.5" font-size="13.5" text-anchor="end" fill="#5d6672"></text><path d="M146.3 191.3 L242.6 199.5 L338.9 201.2 L435.2 203.4" fill="none" stroke="#257de0" stroke-width="2.2"/><circle cx="146.3" cy="191.3" r="2.6" fill="#257de0"/><circle cx="242.6" cy="199.5" r="2.6" fill="#257de0"/><circle cx="338.9" cy="201.2" r="2.6" fill="#257de0"/><circle cx="435.2" cy="203.4" r="2.6" fill="#257de0"/><text x="431.2" y="219.4" font-size="13.5" text-anchor="end" fill="#1a58a8">Ours</text></svg></div><div><svg class="curve" viewBox="0 0 460 300" role="img" aria-label="666 training rooms: error on 34 validation rooms" style="width:100%;height:auto;font-family:inherit"><text x="50" y="18" font-size="14.5" font-weight="700" fill="#1b1f24">666 training rooms: error on 34 validation rooms</text><line x1="50" x2="448" y1="254.0" y2="254.0" stroke="#e7e7e7"/><text x="44" y="258.0" font-size="13" text-anchor="end" fill="#5d6672">1%</text><line x1="50" x2="448" y1="199.0" y2="199.0" stroke="#e7e7e7"/><text x="44" y="203.0" font-size="13" text-anchor="end" fill="#5d6672">1.5%</text><line x1="50" x2="448" y1="144.0" y2="144.0" stroke="#e7e7e7"/><text x="44" y="148.0" font-size="13" text-anchor="end" fill="#5d6672">2%</text><line x1="50" x2="448" y1="89.0" y2="89.0" stroke="#e7e7e7"/><text x="44" y="93.0" font-size="13" text-anchor="end" fill="#5d6672">2.5%</text><line x1="50" x2="448" y1="34.0" y2="34.0" stroke="#e7e7e7"/><text x="44" y="38.0" font-size="13" text-anchor="end" fill="#5d6672">3%</text><text x="50.0" y="270" font-size="13" text-anchor="middle" fill="#5d6672">0</text><text x="147.1" y="270" font-size="13" text-anchor="middle" fill="#5d6672">60</text><text x="244.1" y="270" font-size="13" text-anchor="middle" fill="#5d6672">120</text><text x="341.2" y="270" font-size="13" text-anchor="middle" fill="#5d6672">180</text><text x="438.3" y="270" font-size="13" text-anchor="middle" fill="#5d6672">240</text><text x="249.0" y="292" font-size="13.5" text-anchor="middle" fill="#5d6672">Training time (minutes)</text><path d="M98.5 48.3 L147.1 112.1 L195.6 170.4 L244.1 180.3 L292.7 183.6 L341.2 188.0 L389.8 189.1 L438.3 190.2" fill="none" stroke="#8b95a1" stroke-width="2.2"/><circle cx="98.5" cy="48.3" r="2.6" fill="#8b95a1"/><circle cx="147.1" cy="112.1" r="2.6" fill="#8b95a1"/><circle cx="195.6" cy="170.4" r="2.6" fill="#8b95a1"/><circle cx="244.1" cy="180.3" r="2.6" fill="#8b95a1"/><circle cx="292.7" cy="183.6" r="2.6" fill="#8b95a1"/><circle cx="341.2" cy="188.0" r="2.6" fill="#8b95a1"/><circle cx="389.8" cy="189.1" r="2.6" fill="#8b95a1"/><circle cx="438.3" cy="190.2" r="2.6" fill="#8b95a1"/><text x="434.3" y="182.2" font-size="13.5" text-anchor="end" fill="#5d6672">UNet (one GPU)</text><path d="M66.2 183.6 L82.4 193.5 L98.5 191.3 L114.7 197.9 L130.9 194.6 L147.1 201.2 L163.3 203.4 L179.4 201.2 L195.6 205.6 L211.8 206.7 L228.0 205.6 L244.1 205.6 L260.3 203.4 L276.5 205.6 L292.7 206.7 L308.9 207.8 L325.0 207.8 L341.2 206.7 L357.4 207.8 L373.6 208.9 L389.8 208.9 L405.9 208.9 L422.1 208.9 L438.3 208.9" fill="none" stroke="#257de0" stroke-width="2.2"/><circle cx="66.2" cy="183.6" r="2.6" fill="#257de0"/><circle cx="82.4" cy="193.5" r="2.6" fill="#257de0"/><circle cx="98.5" cy="191.3" r="2.6" fill="#257de0"/><circle cx="114.7" cy="197.9" r="2.6" fill="#257de0"/><circle cx="130.9" cy="194.6" r="2.6" fill="#257de0"/><circle cx="147.1" cy="201.2" r="2.6" fill="#257de0"/><circle cx="163.3" cy="203.4" r="2.6" fill="#257de0"/><circle cx="179.4" cy="201.2" r="2.6" fill="#257de0"/><circle cx="195.6" cy="205.6" r="2.6" fill="#257de0"/><circle cx="211.8" cy="206.7" r="2.6" fill="#257de0"/><circle cx="228.0" cy="205.6" r="2.6" fill="#257de0"/><circle cx="244.1" cy="205.6" r="2.6" fill="#257de0"/><circle cx="260.3" cy="203.4" r="2.6" fill="#257de0"/><circle cx="276.5" cy="205.6" r="2.6" fill="#257de0"/><circle cx="292.7" cy="206.7" r="2.6" fill="#257de0"/><circle cx="308.9" cy="207.8" r="2.6" fill="#257de0"/><circle cx="325.0" cy="207.8" r="2.6" fill="#257de0"/><circle cx="341.2" cy="206.7" r="2.6" fill="#257de0"/><circle cx="357.4" cy="207.8" r="2.6" fill="#257de0"/><circle cx="373.6" cy="208.9" r="2.6" fill="#257de0"/><circle cx="389.8" cy="208.9" r="2.6" fill="#257de0"/><circle cx="405.9" cy="208.9" r="2.6" fill="#257de0"/><circle cx="422.1" cy="208.9" r="2.6" fill="#257de0"/><circle cx="438.3" cy="208.9" r="2.6" fill="#257de0"/><text x="434.3" y="224.9" font-size="13.5" text-anchor="end" fill="#1a58a8">Ours (two GPUs)</text></svg></div></div>
+  <figcaption>Relative squared temperature error. On this metric the rooms model and the best UNet run are level. With 666 rooms, ours used two GPUs and the UNet one.</figcaption></figure>
+  <details><summary>Numbers behind the training curves</summary><div class="fold">
+    <p><b>Error in the curves:</b> size of the temperature error relative to the true field, on validation rooms, logged during training.</p>
+    <p>With 96 rooms: ours 2.14%, 1.99%, 1.96% and 1.92% at 15, 30, 45 and 60 minutes (two repeat runs: 1.98% and 1.95% at 30 minutes, 1.93% and 1.90% at 60); the four UNet runs end at 1.99%, 2.11%, 2.57% and 3.44%. In °C at 60 minutes: ours 0.181, 0.181 and 0.182; UNet 0.322, 0.366, 0.516 and 0.726; ours is lower in at least 23 of the 24 rooms against every UNet run.</p>
+    <p>With 666 rooms: ours is at 1.55% after 20 minutes and 1.41% after four hours; the UNet is at 2.29% after one hour and 1.58% after four. On 68 further validation rooms scored afterwards in °C: ours 0.148, UNet 0.260, ours lower in 66 of 68.</p>
+  </div></details>
+
+  <h3>Fewer simulations</h3>
+  <p><b>In °C, the rooms model with 24 training rooms beats every UNet run with 96.</b> Its two runs reach 0.240 and 0.251 °C, each lower than every UNet run in at least 21 of the 24 validation rooms.</p>
+  <div class="tbl"><table id="t-rooms-few"><caption>Mean temperature error (°C) on 24 validation rooms after one hour of training. Ours is the rooms model. Several numbers in a cell are repeat runs.</caption>
+    <thead><tr><th>Training rooms</th><th>Ours</th><th>PhysicsNeMo UNet</th><th>Transolver (tuned)</th></tr></thead>
+    <tbody><tr><td>96</td><td>0.181, 0.181, 0.182</td><td>0.322, 0.366, 0.516, 0.726</td><td>0.663</td></tr>
+    <tr><td>48</td><td>0.196</td><td>running</td><td>not run</td></tr>
+    <tr><td>24</td><td>0.240, 0.251</td><td>0.955, 0.884</td><td>0.803</td></tr>
+    <tr><td>12</td><td>0.301, 0.589, 0.303</td><td>0.792</td><td>0.825, 0.857, 0.860</td></tr></tbody></table></div>
+
+  <h3>Removing one part at a time</h3>
+  <p><b>On rooms, the gain comes from keeping the latent as a grid in space.</b> Averaging the grid into one vector, or removing it from the decoder, at least triples the error.</p>
+  <div class="tbl"><table><caption>The rooms model with one change at a time: 96 training rooms, one hour, 24 validation rooms, one run per row.</caption>
+    <thead><tr><th>Change</th><th>Error (°C)</th></tr></thead>
+    <tbody><tr class="first"><td>None (rooms model)</td><td>0.181</td></tr><tr><td>Latent grid averaged into one vector</td><td>0.564</td></tr><tr><td>Decoder without the latent</td><td>0.789</td></tr></tbody></table></div>
+</section>
+
+<section id="surfaces">
+  <h2>Wings, cars and aircraft</h2>
+  <p><b>The surface model has lower error than AeroJEPA on wings and a Transolver on aircraft.</b> On 50 held-out cars, its surface pressure error is 5.9% against 7.4% for a tuned Transolver. Weighted by surface area, the two are close.</p>
+  <figure class="plot"><div class="legend"><span><i class="o"></i>Ours (surface model)</span><span><i></i>Transolver</span><span><i class="a"></i>AeroJEPA</span></div>
+  <div class="chart" data-chart="bars" data-table="t-surf" data-label="Held-out error on wings, cars and aircraft" data-panels='[{"key":"e","title":"Held-out error, lower is better","max":0.2,"ticks":[],"dp":3}]'></div>
+  <figcaption>Held-out error on 2,871 wings, 50 cars and 11 aircraft shapes. Cars are weighted by surface area.</figcaption></figure>
+  <details><summary>Held-out numbers for all three datasets</summary><div class="fold">
+    <div class="tbl"><table id="t-surf"><caption>Size of the error relative to the true field, averaged over the surface fields. 2.5 hours of training per model on wings and cars, 3 hours on aircraft, one GPU each; the wings AeroJEPA trained longer, for 20 passes. The wings Transolver has no position features, so a fairer one is training.</caption>
+      <thead><tr><th>Dataset</th><th data-panel="e" data-series="ours" data-name="Ours">Ours</th><th data-panel="e" data-series="other" data-name="Transolver">Transolver</th><th data-panel="e" data-series="alt" data-name="AeroJEPA">AeroJEPA</th><th>Cases</th></tr></thead>
+      <tbody><tr data-label="Wings"><td>Wings (held-out)</td><td>0.091</td><td data-show="fairer run in training">0.245</td><td>0.110</td><td>2,871</td></tr>
+      <tr data-label="Cars"><td>Cars (held-out)</td><td>0.066</td><td>0.069</td><td>0.177</td><td>50</td></tr>
+      <tr data-label="Aircraft"><td>Aircraft (held-out)</td><td>0.087</td><td>0.093</td><td>not scored yet</td><td>108</td></tr></tbody></table></div>
+    <p>The surface model is identical on all three datasets. Wings are SuperWing, 424 unseen wing shapes; ours is lower than AeroJEPA on 366 of them. Aircraft are HiLiftAeroML, 11 unseen shapes, mean of two runs each; ours is lower on 9 of the 11 (difference 0.006, 95% interval 0.001 to 0.011).</p>
+  </div></details>
+  <details><summary>Held-out numbers for cars, by field</summary><div class="fold">
+    <div class="tbl"><table id="t-cars"><caption>DrivAerML, the 50 official test cars, scored once in 32-bit; 2.5 hours of training per model</caption>
+      <thead><tr><th>Model</th><th>Pressure error</th><th>Friction error</th><th>Area-weighted score</th></tr></thead>
+      <tbody><tr class="first"><td>Ours (surface model)</td><td>5.9%</td><td>10.8%</td><td>0.066</td></tr>
+      <tr><td>Transolver, tuned</td><td>7.4%</td><td>13.2%</td><td>0.069</td></tr>
+      <tr><td>Transolver, recipe settings</td><td>13.9%</td><td>26.2%</td><td>0.116</td></tr>
+      <tr><td>AeroJEPA</td><td>18.8%</td><td>35.1%</td><td>0.177</td></tr></tbody></table></div>
+    <p>Against the tuned Transolver, ours is lower on pressure in 49 of 50 cars and on friction in 50 of 50. On the area-weighted score it is lower in 35 of 50 (difference 0.002, 95% interval 0.0003 to 0.0036).</p>
+  </div></details>
+</section>
+
+<section id="wakes">
+  <h2>3D wakes over time</h2>
+  <p><b>The wake forecaster has lower error than a Transolver from step 10 to step 99.</b> Both trained on the same 22 wakes and are scored on 37 held-out ones. The Transolver is better in the first few steps, and the two tie after step 99.</p>
+  <figure><video src="media/wake.mp4" poster="media/wake_poster.jpg" autoplay muted loop playsinline aria-label="A typical held-out wake (our median case), steps 2 to 99, one slice through the cylinder's midspan. Error on this case: ours 0.517, Transolver 0.535. Both lose the fine turbulence."></video><button type="button" class="pause">Pause</button><figcaption>A typical held-out wake (our median case), steps 2 to 99, one slice through the cylinder's midspan. Error on this case: ours 0.517, Transolver 0.535. Both lose the fine turbulence.</figcaption></figure>
+  <figure class="plot"><div class="legend"><span><i class="o"></i>Ours (wake forecaster)</span><span><i></i>Transolver</span></div>
+  <div class="chart" data-chart="bars" data-table="t-wake" data-label="Held-out wake error" data-panels='[{"key":"e","title":"Held-out forecast error, lower is better","max":0.8,"ticks":[],"dp":3}]'></div>
+  <figcaption>TurtLES official test cases, one seed each. An error of 1 is no better than a constant.</figcaption></figure>
+  <details><summary>Held-out numbers by step range</summary><div class="fold">
+    <div class="tbl"><table id="t-wake"><caption>TurtLES official test cases, scored once, one seed each</caption>
+      <thead><tr><th>Window</th><th data-panel="e" data-series="ours" data-name="Ours">Ours</th><th data-panel="e" data-series="other" data-name="Transolver">Transolver</th><th>Ours lower in</th></tr></thead>
+      <tbody><tr><td>Steps 2–9</td><td>0.359</td><td>0.272</td><td>0 of 37</td></tr>
+      <tr><td>Steps 10–50</td><td>0.458</td><td>0.489</td><td>36 of 37</td></tr>
+      <tr><td>Steps 51–99</td><td>0.576</td><td>0.603</td><td>30 of 37</td></tr>
+      <tr><td>Steps 100–199</td><td>0.679</td><td>0.671</td><td>4 of 10</td></tr></tbody></table></div>
+    <p><b>Error:</b> root-mean-square error divided by the spread of the true field, averaged over pressure, density and three velocities. 0 is perfect; 1 is no better than a constant. Ours has 19.3M weights, the Transolver 11.6M.</p>
+  </div></details>
+  <details><summary>Correcting the forecast with sensors</summary><div class="fold">
+    <p>Sensor readings at 351 points correct the wake forecaster's forecast as it runs. The corrected forecast is better after step 50 on all 37 held-out wakes. With the same sensors, the Transolver is about level with ours.</p>
+    <div class="tbl"><table id="t-sens"><caption>3D wakes, held-out error, forecast shrunk toward the mean flow as it ages</caption>
+      <thead><tr><th>Window</th><th>With sensors</th><th>Forecast only</th></tr></thead>
+      <tbody><tr><td>Steps 51–99 (37 wakes)</td><td>0.517</td><td>0.546</td></tr><tr><td>Steps 100–199 (10 wakes)</td><td>0.551</td><td>0.606</td></tr></tbody></table></div>
+  </div></details>
+
+  <h3>Fewer simulations</h3>
+  <p><b>With half the training wakes, the forecaster loses less accuracy than the Transolver.</b> Trained on 11 wakes, it has lower error on all 5 validation wakes in both step ranges.</p>
+  <div class="tbl"><table id="t-wakefew"><caption>Validation error on 5 wakes, the wake forecaster (ours) against a Transolver trained here.</caption>
+    <thead class="two"><tr><th rowspan="2">Training wakes</th><th colspan="2">Steps 2–50</th><th colspan="2">Steps 51–99</th></tr><tr><th>Ours</th><th>Transolver</th><th>Ours</th><th>Transolver</th></tr></thead>
+    <tbody><tr><td>22 (two runs each)</td><td>0.427, 0.430</td><td>0.442, 0.443</td><td>0.545, 0.560</td><td>0.590, 0.612</td></tr>
+    <tr><td>11 (one run each)</td><td>0.460</td><td>0.530</td><td>0.602</td><td>0.862</td></tr></tbody></table></div>
+
+  <h3>Predicting its own future latent</h3>
+  <p><b>The JEPA loss keeps long wake forecasts stable.</b> Without it, error over steps 151–300 rises from 0.849 to 1.100. Error is lower with the loss on all 5 validation wakes.</p>
+  <figure class="plot"><div class="legend"><span><i class="o"></i>With JEPA loss</span><span><i></i>Without</span></div>
+  <div class="chart" data-chart="bars" data-table="t-jepa" data-label="Error with and without the JEPA loss" data-panels='[{"key":"e","title":"Validation error, lower is better","max":1.3,"ticks":[],"raw":1}]'></div>
+  <figcaption>The wake forecaster on 5 validation wakes, mean of two runs each.</figcaption></figure>
+  <details><summary>Numbers with and without the JEPA loss</summary><div class="fold">
+    <div class="tbl"><table id="t-jepa"><caption>3D wakes, validation error, the 15,360-number model, mean of two runs</caption>
+      <thead><tr><th>Window</th><th data-panel="e" data-series="ours" data-name="With JEPA loss">With JEPA loss</th><th data-panel="e" data-series="stock" data-name="Without">Without</th></tr></thead>
+      <tbody><tr><td>Steps 2–50</td><td>0.428</td><td>0.454</td></tr><tr><td>Steps 51–150</td><td>0.562</td><td>0.674</td></tr><tr><td>Steps 151–300</td><td>0.849</td><td>1.100</td></tr></tbody></table></div>
+    <p>Both runs with the loss beat both runs without it in every window, and the average is lower on all 5 wakes. In a model with a 32 times larger latent (four runs each) the gap is wider: 0.385 against 0.481, 0.597 against 1.162, and 1.27 against 4.61. The SIGReg regularizer alone does not help.</p>
+  </div></details>
+</section>
+
+<section id="gpu">
+  <h2>GPU work</h2>
+  <p><b>A custom CUDA C++ kernel keeps point queries cheap as the latent grows.</b> With 65,536 tokens, one million queries take 7.6 ms, against 424 ms with PhysicsNeMo's search. A Warp kernel that checks mass conservation runs 6.5 times faster than a 3D convolution.</p>
+  <figure class="plot"><div class="legend"><span><i class="o"></i>CUDA C++ kernel</span><span><i></i>PhysicsNeMo search</span></div>
+  <div class="chart" data-chart="bars" data-table="t-cuda" data-label="Time for one million point queries" data-panels='[{"key":"m","title":"One million point queries (ms)","max":424,"ticks":[],"raw":1}]'></div>
+  <figcaption>Nearest-token search and decoding on an RTX 4080 SUPER.</figcaption></figure>
+  <details><summary>Kernel and training-step timings</summary><div class="fold">
+    <div class="tbl"><table id="t-cuda"><caption>Nearest-token search and decoding, one million queries, RTX 4080 SUPER</caption>
+      <thead><tr><th>Tokens</th><th data-panel="m" data-series="ours" data-name="CUDA C++ kernel">CUDA C++ kernel (ms)</th><th data-panel="m" data-series="other" data-name="PhysicsNeMo search">PhysicsNeMo search (ms)</th></tr></thead>
+      <tbody><tr data-label="1,024 tokens"><td>1,024</td><td>5.6</td><td>116</td></tr><tr data-label="65,536 tokens"><td>65,536</td><td>7.6</td><td>424</td></tr></tbody></table></div>
+    <div class="tbl"><table id="t-speed"><caption>Low-level GPU work on the surface model, measured</caption>
+      <thead><tr><th>Change</th><th>Before</th><th>After</th><th>Speed-up</th></tr></thead>
+      <tbody><tr><td>Training step in 16-bit instead of 32-bit (RTX 4090)</td><td>146 ms</td><td>78 ms</td><td>1.9 times</td></tr>
+      <tr><td>Nearest-point search, 1M queries, 16 neighbours: CUDA C++ kernel against PyTorch distance matrix</td><td></td><td></td><td>49 to 71 times</td></tr>
+      <tr><td>Same change, whole forward pass</td><td></td><td></td><td>5 to 16 times</td></tr>
+      <tr><td>Uniform-grid kernel with queries sorted by grid cell (RTX 4080 SUPER)</td><td>7.4 ms</td><td>3.0 ms</td><td>2.5 times</td></tr></tbody></table></div>
+    <p>A roofline check, following the GPU chapter of the JAX scaling book, puts the brute-force search kernel at 21 to 34% of the card's measured compute ceiling.</p>
+  </div></details>
+</section>
+
+<section id="choices">
+  <h2>Design choices</h2>
+  <h3>Does the size of the latent grid matter?</h3>
+  <p><b>On rooms, the size of the latent grid barely matters.</b> Changing the cell size or the numbers per cell leaves the error within about 0.01 °C.</p>
+  <div class="tbl"><table><caption>Mean temperature error of the rooms model on 24 validation rooms, one run per row.</caption>
+    <thead><tr><th>Latent grid</th><th>Error (°C)</th></tr></thead>
+    <tbody><tr class="first"><td>One cell per 8 input cells, 32 numbers each (rooms model)</td><td>0.181</td></tr>
+    <tr><td>Finer grid (one cell per 4)</td><td>0.178</td></tr><tr><td>Coarser grid (one cell per 16)</td><td>0.188</td></tr>
+    <tr><td>128 numbers per cell</td><td>0.182</td></tr><tr><td>8 numbers per cell</td><td>0.190</td></tr></tbody></table></div>
+  <details><summary>Every change tried on the rooms model</summary><div class="fold">
+    <div class="tbl"><table id="t-rooms-abl"><caption>Frozen rooms model with one change at a time; 96 training rooms, one hour, 24 validation rooms, one run per row</caption>
+      <thead><tr><th>Change</th><th>Error (°C)</th></tr></thead>
+      <tbody><tr><td>None (frozen rooms model)</td><td>0.181</td></tr>
+      <tr><td>Decoder without the latent</td><td>0.789</td></tr>
+      <tr><td>Latent grid averaged into one vector</td><td>0.564</td></tr>
+      <tr><td>Finer grid (one cell per 4 input cells)</td><td>0.178</td></tr>
+      <tr><td>Coarser grid (one cell per 16)</td><td>0.188</td></tr>
+      <tr><td>128 numbers per cell</td><td>0.182</td></tr>
+      <tr><td>8 numbers per cell</td><td>0.190</td></tr>
+      <tr><td>Attention decoder from the surface model</td><td>0.183 to 0.191</td></tr>
+      <tr><td>JEPA loss added</td><td>0.221</td></tr></tbody></table></div>
+  </div></details>
+
+  <h3>Latent or nearby points?</h3>
+  <p><b>On wings both reads help; on cars either one is nearly enough.</b> The surface model reads its latent grid and the 16 nearest input points. The table removes each read in turn.</p>
+  <div class="tbl"><table><caption>Validation error of the surface model on wings and on 34 cars. One run each on cars.</caption>
+    <thead><tr><th>Decoder reads</th><th>Wings</th><th>Cars</th></tr></thead>
+    <tbody><tr class="first"><td>Both (surface model)</td><td>0.091</td><td>0.0700</td></tr><tr><td>Latent only</td><td>0.099</td><td>0.0719</td></tr>
+    <tr><td>Nearby points only</td><td>0.111</td><td>0.0707</td></tr><tr><td>Neither</td><td>not reported</td><td>0.0815</td></tr></tbody></table></div>
+
+  <h3>Does the JEPA loss help on steady flow?</h3>
+  <p><b>The JEPA loss gives no gain on steady flow.</b> With it, the rooms model reaches 0.221 °C on the 24 validation rooms, against 0.181 °C without.</p>
+
+</section>
+
+<section id="scope">
+  <details><summary>Scope and caveats</summary><div class="fold">
+    <h4>All models</h4>
+    <p>The framework gives three models with separate weights, not one model across datasets. Whether one set of weights can cover several datasets is not yet tested.</p>
+    <p>Held-out results use one seed per model, except aircraft, which are the mean of two runs each.</p>
+    <p>Baselines were trained here, for about the same short time as ours, not to their authors' full schedules. On wings, cars and aircraft, published models trained to their full schedules are still more accurate: on SuperWing, Transolver reaches 0.043 and AeroJEPA 0.076 on the test split, and on cars published Transolvers reach about 4.5% and 8%.</p>
+    <p>Pretraining on unlabelled rooms did not reduce the number of simulations needed.</p>
+    <p>Models are scored in 32-bit, except where noted below.</p>
+    <h4>Server rooms</h4>
+    <p>The held-out 0.23 and 0.42 °C are mean temperature errors. The results on half the training time and a quarter of the simulations are on 24 validation rooms, against four UNet runs.</p>
+    <p>The lead over the UNet is in average error (°C, velocity, pressure). On relative squared temperature error, which a few hard rooms dominate, the rooms model and the best of four UNet runs are level.</p>
+    <p>On the 666-room comparison ours trained on two GPUs and the UNet on one, for the same wall-clock time, so compare that chart by GPU-minutes (double ours). A one-GPU run of ours is in progress.</p>
+    <p>The UNet rows use NVIDIA's recipe settings cut to the stated training time; the recipe's full 260 passes are running as a reference.</p>
+    <p>In the training curves, runs 1 and 2 of each model were on one machine and the repeats on another, one GPU each. Scoring in 16-bit or 32-bit changes these means by 0.2% or less.</p>
+    <p>With 12 training rooms, two of three runs still average below every UNet run, but not in enough individual rooms to call it, so the claim stops at 24 rooms.</p>
+    <p>In the one-change tables, rows within about 0.01 °C of each other are not distinguishable at one run each; repeat runs are in progress. The JEPA-loss row completed fewer updates in the same hour (20,558 against 36,921).</p>
+    <h4>Wings, cars and aircraft</h4>
+    <p>All three are held-out test sets scored once, in 32-bit. Precision matters for the Transolver: in 16-bit its car error is 0.077, in 32-bit 0.070, while ours does not move.</p>
+    <p>Wings: the Transolver we trained (0.245) has no position features, so a fairer one is training, and we claim a lead over AeroJEPA only. The AeroJEPA shown (0.110) trained for 20 passes, longer than our 2.5 hours; trained 2.5 hours like ours it scores 0.176.</p>
+    <p>Cars: the tuned Transolver uses 16,384 points per step. The lead on the area-weighted score (35 of 50 cars) misses the bar we set beforehand (39 of 50), so we count it as a narrow lead, not a win.</p>
+    <p>Aircraft: the lead is in skin friction; pressure is level. AeroJEPA after one hour of training scores 0.32 on validation.</p>
+    <p>On cars the latent grid and the nearby-point read are substitutes that carry much the same local geometry. Removing either changes error by 0.002 or less; removing both raises it from 0.070 to 0.081 and is worse on 30 of 34 cars (34 validation cars, one run each). The latent matters on rooms and wings.</p>
+    <h4>3D wakes</h4>
+    <p>The margin is small and holds only from step 10 to step 99, with one seed per model. The step ranges were chosen after scoring; over steps 2–50 as planned, ours is 0.442 and the Transolver 0.453. Only 10 of the 37 wakes run past step 99.</p>
+    <p>Ours was scored in 32-bit and the Transolver in 16-bit. Rescoring the Transolver in 32-bit on all 37 wakes changes nothing (0.272, 0.489 and 0.603 in the first three windows).</p>
+    <p>With 11 training wakes, ours does not reach the Transolver trained on 22 over steps 2–50. One wake accounts for most of the gap over steps 51–99; without it the gap is 0.577 against 0.649.</p>
+    <p>The JEPA-loss comparison is on 5 validation wakes, not the held-out set. The dataset saves steps 1–99 of every wake plus one later 100-step block, so the 51–150 row covers steps 51–99 on four of the five wakes, and the last row is each wake's own later block. On steady rooms and long-trained 2D flow the JEPA loss gives no gain.</p>
+    <p>Closing the early gap: with the model frozen, a small correction head that reads the detail the latent lost from the observed first frame lowers error over steps 2–9 from 0.354 to 0.299 on 5 validation wakes (two runs, same result) and leaves later steps unchanged. It has not been scored on the held-out wakes.</p>
+    <p>For scale, the TurtLES paper's best model (CALM-PDE, 320 training wakes, full meshes) reports 0.461 over steps 1–50 and 0.546 over steps 51–150, and its Transolver++ 2.33 and 8.32. Those runs follow a different protocol from ours, so the numbers are not a direct comparison.</p>
+    <h4>GPU work</h4>
+    <p>The Warp kernel computes the mass-conservation residual. It is a checking tool and not part of any model here.</p>
+  </div></details>
+</section>
+
+<section id="thanks">
+  <h2>Acknowledgments</h2>
+  <p>Data: TurtLES (CC BY 4.0), PhysicsNeMo-Datacenter-CFD, SuperWing, DrivAerML (CC BY-SA 4.0) and HiLiftAeroML (CC BY-SA 4.0). Not affiliated with or endorsed by NVIDIA. Contact: <a href="mailto:sy3473@columbia.edu">sy3473@columbia.edu</a>.</p>
+</section>
+
+<section id="citation">
+  <h2>BibTeX</h2>
+  <div class="bib"><button type="button" id="copy-bib" aria-live="polite">Copy</button><pre><code id="bibtex">@misc{yang2026compactlatent,
+  title  = {A Latent-Grid Framework for Fast {CFD} Surrogates},
+  author = {Yang, Steven},
+  year   = {2026}
+}</code></pre></div>
+</section>
+</main>
+<script>(function () {
+  'use strict';
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var each = function (list, fn) { Array.prototype.forEach.call(list, fn); };
+  var $ = function (id) { return document.getElementById(id); };
+  var reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- title: <title> in index.html is the single source ---------- */
+  function syncTitle() {
+    var full = document.title.trim();
+    var i = full.indexOf(': ');
+    var name = i > 0 ? full.slice(0, i) : full;
+    var claim = i > 0 ? full.slice(i + 2) : '';
+    var n = document.querySelector('[data-title-name]');
+    var c = document.querySelector('[data-title-claim]');
+    if (n) n.textContent = name;
+    if (c) {
+      // Keep hyphenated words (Feed-Forward) on one line.
+      c.textContent = '';
+      claim.split(' ').forEach(function (w, k) {
+        if (k) c.appendChild(document.createTextNode(' '));
+        if (w.indexOf('-') > 0) { var sp = document.createElement('span'); sp.className = 'nw'; sp.textContent = w; c.appendChild(sp); }
+        else c.appendChild(document.createTextNode(w));
+      });
+    }
+    var b = $('bib-title');
+    if (b) {
+      // Protect the name, acronyms (VGGT) and words with a digit (3D) from BibTeX lower-casing.
+      var safe = claim.split(' ').map(function (w) { return /\d|^[A-Z]{2,}$/.test(w) ? '{' + w + '}' : w; }).join(' ');
+      b.textContent = '{{' + name + '}' + (claim ? ': ' + safe : '') + '}';
+    }
+  }
+
+  /* ---------- contents nav: collapse toggle + current section (skips hidden sections) ---------- */
+  var navUpdate = function () {};
+  function nav() {
+    var toggle = document.querySelector('.contents-toggle');
+    var label = toggle ? toggle.querySelector('span') : null;
+    var links = Array.prototype.slice.call(document.querySelectorAll('#nav-links a'));
+    var close = function () { if (toggle) toggle.setAttribute('aria-expanded', 'false'); };
+    if (toggle) {
+      toggle.addEventListener('click', function () {
+        toggle.setAttribute('aria-expanded', toggle.getAttribute('aria-expanded') === 'true' ? 'false' : 'true');
+      });
+      links.forEach(function (a) { a.addEventListener('click', close); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+      document.addEventListener('click', function (e) { if (!e.target.closest('.contents')) close(); });
+    }
+    var targets = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+    navUpdate = function () {
+      var navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 0;
+      var line = navH + 90, cur = 0;
+      targets.forEach(function (t, k) {
+        if (!t || links[k].hidden || t.offsetParent === null) return;
+        if (t.getBoundingClientRect().top <= line) cur = k;
+      });
+      var doc = document.documentElement;
+      if (window.innerHeight + window.scrollY >= doc.scrollHeight - 2) cur = targets.length - 1;
+      links.forEach(function (a, k) {
+        if (k === cur) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+      });
+      if (label) label.textContent = links[cur].textContent;
+    };
+    var queued = false;
+    window.addEventListener('scroll', function () {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(function () { queued = false; navUpdate(); });
+    }, { passive: true });
+    window.addEventListener('resize', function () { navUpdate(); });
+    navUpdate();
+  }
+
+  /* ---------- shared chart helpers ---------- */
+  function mk(tag, attrs) {
+    var el = document.createElementNS(SVGNS, tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { el.setAttribute(k, attrs[k]); });
+    return el;
+  }
+  function txt(tag, attrs, s) { var t = mk(tag, attrs); t.textContent = s; return t; }
+  function num(cell) { if (cell.hasAttribute('data-show')) return null; var v = parseFloat(cell.textContent); return isNaN(v) ? null : v; }
+  function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function makeTip(el) {
+    var tip = document.createElement('div');
+    tip.className = 'tip';
+    tip.hidden = true;
+    el.appendChild(tip);
+    return tip;
+  }
+  // rows: [{value, name, cls}], head: strong text, foot: context line
+  function fillTip(tip, head, rows, foot) {
+    tip.textContent = '';
+    var s = document.createElement('strong');
+    s.textContent = head;
+    tip.appendChild(s);
+    rows.forEach(function (r) {
+      var line = document.createElement('div');
+      var key = document.createElement('span');
+      key.className = 'key';
+      key.style.background = 'var(--s-' + r.cls + ')';
+      line.appendChild(key);
+      line.appendChild(document.createTextNode(r.text));
+      tip.appendChild(line);
+    });
+    if (foot) { var f = document.createElement('div'); f.textContent = foot; tip.appendChild(f); }
+    tip.hidden = false;
+  }
+  function placeTip(tip, x, y, W) {
+    var half = tip.offsetWidth / 2 + 4;
+    tip.style.left = Math.min(Math.max(x, half), W - half) + 'px';
+    tip.style.top = y + 'px';
+  }
+  // Rounded data end (right), square at the baseline (left).
+  function barPath(x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w, h / 2));
+    return 'M' + x + ',' + y + 'h' + (w - r) + 'a' + r + ',' + r + ' 0 0 1 ' + r + ',' + r +
+      'v' + (h - 2 * r) + 'a' + r + ',' + r + ' 0 0 1 ' + (-r) + ',' + r + 'h' + (r - w) + 'z';
+  }
+  function onResize(el, fn) {
+    if (window.ResizeObserver) new ResizeObserver(function () { fn(); }).observe(el);
+    else window.addEventListener('resize', fn);
+  }
+
+  /* ---------- bar charts: horizontal bars in one or more panels, read from a table on the page ----------
+     table: th[data-panel] marks a charted column (optional th[data-series], th[data-name]);
+            tr[data-series] colours a row, tr[data-label] shortens its label, tr[data-skip] leaves it out,
+            tr[data-gap] adds space above it. Non-numeric cells are printed as text (e.g. "collapses"). */
+  function barSpec(el) {
+    var table = $(el.getAttribute('data-table'));
+    var panels = JSON.parse(el.getAttribute('data-panels'));
+    var cols = [];
+    // Charted headers sit in the last header row; a rowspan label cell before them shifts the body index.
+    var last = table.tHead.rows[table.tHead.rows.length - 1].cells;
+    var offset = table.tBodies[0].rows[0].cells.length - last.length;
+    each(last, function (th, i) {
+      if (!th.hasAttribute('data-panel')) return;
+      cols.push({ panel: th.getAttribute('data-panel'), idx: i + offset, series: th.getAttribute('data-series'),
+        name: th.getAttribute('data-name') });
+    });
+    var rows = [];
+    each(table.tBodies[0].rows, function (tr) {
+      if (tr.hasAttribute('data-skip')) return;
+      var label = tr.getAttribute('data-label') || tr.cells[0].textContent.trim();
+      var bars = {};
+      panels.forEach(function (p) {
+        bars[p.key] = cols.filter(function (c) { return c.panel === p.key; }).map(function (c) {
+          var cell = tr.cells[c.idx];
+          return { value: num(cell), text: cell.getAttribute('data-show') || cell.textContent.trim(), series: c.series || tr.getAttribute('data-series') || 'ours',
+            name: c.name || label };
+        });
+      });
+      rows.push({ label: label, gap: tr.hasAttribute('data-gap'), bars: bars });
+    });
+    panels.forEach(function (p) {
+      p.max = p.max || 100; p.ticks = p.ticks ? p.ticks : [0, 50, 100];
+      p.dp = p.dp === undefined ? 1 : p.dp; p.unit = p.unit || '';
+    });
+    return { panels: panels, rows: rows };
+  }
+
+  function drawBars(el) {
+    var W = Math.floor(el.clientWidth);
+    if (!W || W === el._w) return;
+    el._w = W;
+    var spec = barSpec(el);
+    el.textContent = '';
+    var tip = null;
+    var BAR = 16, GAP = 2, ROWGAP = 12, RIGHT = 46, TITLE = 24, AXIS = 24;
+    // measure labels once
+    var probe = mk('svg', { width: 10, height: 10 });
+    el.appendChild(probe);
+    var lw = spec.rows.reduce(function (m, r) {
+      var t = txt('text', { 'class': 'rowlab' }, r.label); probe.appendChild(t);
+      return Math.max(m, t.getComputedTextLength());
+    }, 0);
+    el.removeChild(probe);
+    var labW = Math.ceil(lw) + 12;
+    var P = spec.panels.length;
+    var stacked = P > 1 && (W - labW) / P < 100;
+    var groups = stacked ? spec.panels.map(function (p) { return [p]; }) : [spec.panels];
+
+    groups.forEach(function (panels, gi) {
+      var svg = mk('svg', { width: W, role: 'group', 'aria-label': (el.getAttribute('data-label') || '') });
+      if (stacked && gi) svg.style.marginTop = '10px';
+      el.appendChild(svg);
+      var pw = (W - labW) / panels.length;
+      var maxBars = 1;
+      spec.rows.forEach(function (r) { panels.forEach(function (p) { maxBars = Math.max(maxBars, r.bars[p.key].length); }); });
+      var y = TITLE;
+      var lay = spec.rows.map(function (r) {
+        if (r.gap) y += 14;
+        var n = Math.max.apply(null, panels.map(function (p) { return r.bars[p.key].length || 1; }));
+        var h = n * BAR + (n - 1) * GAP, top = y;
+        y += h + ROWGAP;
+        return { top: top, h: h };
+      });
+      var noAxis = panels.every(function (p) { return !p.ticks.length; });
+      var bottom = y - ROWGAP + 6, H = bottom + (noAxis ? 4 : AXIS);
+      svg.setAttribute('height', H);
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      var grid = mk('g'), marks = mk('g');
+      svg.appendChild(grid); svg.appendChild(marks);
+      spec.rows.forEach(function (r, i) {
+        svg.appendChild(txt('text', { 'class': 'rowlab', x: labW - 12, y: lay[i].top + lay[i].h / 2 + 5, 'text-anchor': 'end' }, r.label));
+      });
+      panels.forEach(function (p, k) {
+        var x0 = labW + k * pw + (k ? 18 : 0), x1 = labW + (k + 1) * pw - RIGHT;
+        var sx = function (v) { return x0 + (x1 - x0) * Math.min(v, p.max) / p.max; };
+        var pt = txt('text', { 'class': 'ptitle', x: x0, y: 15 }, p.title);
+        svg.appendChild(pt);
+        var tl = pt.getComputedTextLength();
+        if (x0 + tl > W) pt.setAttribute('x', Math.max(0, W - tl));   // long title on a narrow screen
+        var ticks = (x1 - x0) < 170 && p.ticks.length > 3 ? [0, p.max / 2, p.max] : p.ticks;
+        ticks.forEach(function (t) {
+          var x = Math.round(sx(t)) + 0.5;
+          if (t !== 0) grid.appendChild(mk('line', { 'class': 'grid', x1: x, x2: x, y1: TITLE - 4, y2: bottom }));
+          grid.appendChild(txt('text', { 'class': 'tick', x: x, y: bottom + 18, 'text-anchor': 'middle' }, String(t)));
+        });
+        spec.rows.forEach(function (r, i) {
+          r.bars[p.key].forEach(function (b, j) {
+            var by = lay[i].top + j * (BAR + GAP);
+            var g = mk('g');
+            if (b.value === null) {
+              g.appendChild(txt('text', { 'class': 'miss', x: x0 + 6, y: by + BAR / 2 + 4.5 }, b.text || '—'));
+              marks.appendChild(g);
+              return;
+            }
+            var bw = Math.max(1, sx(b.value) - x0), shown = (p.raw ? b.text : b.value.toFixed(p.dp)) + p.unit;
+            g.appendChild(mk('path', { 'class': 'bar s-' + b.series, d: barPath(x0, by, bw, BAR, 4) }));
+            g.appendChild(txt('text', { 'class': 'val', x: x0 + bw + 6, y: by + BAR / 2 + 4.5 }, shown));
+            var hit = mk('rect', { 'class': 'hit', x: x0, y: by - GAP / 2, width: Math.max(1, x1 + RIGHT - x0 - 2), height: BAR + GAP,
+              tabindex: 0, role: 'img', 'aria-label': r.label + (b.name !== r.label ? ', ' + b.name : '') + ', ' + p.title + ': ' + shown });
+            g.appendChild(hit);
+            marks.appendChild(g);
+            var show = function () {
+              if (!tip) tip = makeTip(el);
+              g.classList.add('on');
+              fillTip(tip, shown, [{ cls: b.series, text: b.name }], (b.name !== r.label ? r.label + ' · ' : '') + p.title);
+              placeTip(tip, x0 + bw, svg.getBoundingClientRect().top - el.getBoundingClientRect().top + by, W);
+            };
+            var hide = function () { g.classList.remove('on'); if (tip) tip.hidden = true; };
+            hit.addEventListener('pointerenter', show);
+            hit.addEventListener('pointerleave', hide);
+            hit.addEventListener('focus', show);
+            hit.addEventListener('blur', hide);
+          });
+        });
+        marks.appendChild(mk('line', { 'class': 'base', x1: x0 + 0.5, x2: x0 + 0.5, y1: TITLE - 4, y2: bottom }));
+      });
+    });
+  }
+
+  function charts() {
+    each(document.querySelectorAll('.chart[data-chart="bars"]'), function (el) {
+      try { drawBars(el); } catch (e) { el.textContent = ''; }
+      onResize(el, function () { try { drawBars(el); } catch (e) { el.textContent = ''; } });
+    });
+  }
+
+  /* ---------- BibTeX copy ---------- */
+  function copy() {
+    var btn = $('copy-bib');
+    var code = $('bibtex');
+    if (!btn || !code) return;
+    function fallback(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+    btn.addEventListener('click', function () {
+      var text = code.textContent;
+      var done = function (ok) {
+        btn.textContent = ok ? 'Copied' : 'Selected: press Ctrl+C';
+        if (!ok) { var r = document.createRange(); r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+        setTimeout(function () { btn.textContent = 'Copy'; }, 1800);
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallback(text)); });
+      } else {
+        done(fallback(text));
+      }
+    });
+  }
+
+  syncTitle();
+  nav();
+  charts();
+  copy();
+})();
+
+(function () { // pause button for the wake video; no autoplay when reduced motion is asked for
+  var v = document.querySelector('video'), b = document.querySelector('.pause');
+  if (!v || !b) return;
+  var label = function () { b.textContent = v.paused ? 'Play' : 'Pause'; };
+  b.addEventListener('click', function () { if (v.paused) v.play(); else v.pause(); });
+  v.addEventListener('play', label); v.addEventListener('pause', label);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { v.removeAttribute('autoplay'); v.pause(); }
+  label();
+})();
+(function () { // a link to the caveats opens them
+  function open() { if (location.hash === '#scope') document.querySelector('#scope details').open = true; }
+  addEventListener('hashchange', open); open();
+})();</script>
+</body>
+</html>
