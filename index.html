@@ -169,7 +169,7 @@ summary{cursor:pointer;padding:10px 2px;font-size:16.5px;color:var(--link)}
   <details><summary>Numbers behind the training curves</summary><div class="fold">
     <p><b>Error in the curves:</b> size of the temperature error relative to the true field, on validation rooms, logged during training.</p>
     <p>With 96 rooms: ours 2.14%, 1.99%, 1.96% and 1.92% at 15, 30, 45 and 60 minutes (two repeat runs: 1.98% and 1.95% at 30 minutes, 1.93% and 1.90% at 60); the four UNet runs end at 1.99%, 2.11%, 2.57% and 3.44%. In °C at 60 minutes: ours 0.181, 0.181 and 0.182; UNet 0.322, 0.366, 0.516 and 0.726; ours is lower in at least 23 of the 24 rooms against every UNet run.</p>
-    <p>With 666 rooms: ours is at 1.55% after 20 minutes and 1.41% after four hours; the UNet is at 2.29% after one hour and 1.58% after four. On 68 validation rooms scored afterwards in °C (the 24 above plus 44 not used for design choices): ours 0.148, UNet 0.260, ours lower in 66 of 68.</p>
+    <p>With 666 rooms: ours is at 1.55% after 20 minutes and 1.41% after four hours; the UNet is at 2.29% after one hour and 1.58% after four. On 68 validation rooms scored afterwards in °C (the 24 above plus 44 not used for design choices): ours 0.148, UNet 0.260, ours lower in 66 of 68. A repeat with one GPU and four hours for each model gives 0.143 against 0.258 °C on the same 68 rooms (ours lower in 65) and 0.153 against 0.264 on the 44 (lower in 41); relative temperature error is level, 1.69% against 1.81%.</p>
   </div></details>
 
   <h3>Fewer simulations</h3>
