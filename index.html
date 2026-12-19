@@ -246,6 +246,7 @@ summary{cursor:pointer;padding:10px 2px;font-size:16.5px;color:var(--link)}
     <tr><td>11 (ours three runs, Transolver two)</td><td>0.460, 0.456, 0.461</td><td>0.530, 0.518</td><td>0.602, 0.605, 0.609</td><td>0.862, 0.691</td></tr>
     <tr><td>11, ours without the JEPA loss (two runs)</td><td>0.484, 0.482</td><td></td><td>0.724, 0.758</td><td></td></tr></tbody></table></div>
 
+  <p><b>On 22 wakes, ours reaches the Transolver's final error in about half the training time.</b> Trained on the same machine (one run each), ours ends at 0.428 (steps 2–50) and 0.547 (steps 51–99) after 38 minutes, and the Transolver at 0.443 and 0.591 after 46. Ours passes the Transolver's final error at about 20 minutes; the Transolver reaches it at about 40. Training ours for twice as many steps lowers error to 0.421 and 0.523. With 39 training wakes and the same number of steps, ours scores 0.421 and 0.557 (one run), so more wakes alone did not help at this training length.</p>
   <h3>Predicting its own future latent</h3>
   <p><b>The JEPA loss slows the growth of error in long wake forecasts.</b> Without it, error over steps 151–300 rises from 0.849 to 1.100. Error is lower with the loss on all 5 validation wakes, though that far out both are worse than predicting the mean flow (0.72); over steps 51–99 ours (0.55) is better than the mean flow (0.72).</p>
   <figure class="plot"><div class="legend"><span><i class="o"></i>With JEPA loss</span><span><i></i>Without</span></div>
