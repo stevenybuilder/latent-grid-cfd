@@ -298,11 +298,11 @@ summary{cursor:pointer;padding:10px 2px;font-size:16.5px;color:var(--link)}
   </div></details>
 
   <h3>Latent or nearby points?</h3>
-  <p><b>On wings, removing the latent raises error from 0.091 to 0.111; on cars either read is nearly enough, and the attention decoder matters most.</b> The surface model reads its latent grid and the 16 nearest input points. The table removes each part in turn.</p>
-  <div class="tbl"><table><caption>Validation error on wings and on 34 cars, one run each. The wings column is an earlier version of the surface model with 3 attention blocks instead of 6; its “Latent only” row also has the attention decoder off.</caption>
-    <thead><tr><th>Decoder reads</th><th>Wings (earlier 3-block version)</th><th>Cars (surface model)</th></tr></thead>
-    <tbody><tr class="first"><td>Both</td><td>0.091</td><td>0.0700</td></tr><tr><td>Latent only</td><td>0.099</td><td>0.0719</td></tr>
-    <tr><td>Nearby points only</td><td>0.111</td><td>0.0707</td></tr><tr><td>Neither</td><td>not reported</td><td>0.0815</td></tr><tr><td>Both, attention decoder off (also removes the fusion step and 3.1M weights)</td><td>not run</td><td>0.0899</td></tr></tbody></table></div>
+  <p><b>The attention decoder matters most; the latent helps on aircraft and wings; the nearby-point read adds little.</b> The surface model reads its latent grid and the 16 nearest input points, then applies attention over 1,024 anchors. The table removes each part in turn. On aircraft, removing the latent raises error on 15 of 18 shapes; removing the nearby points changes it on only 9.</p>
+  <div class="tbl"><table><caption>Validation error, one run per removal: 179 aircraft samples (18 shapes), 34 cars, and wings. Each removal trained for the same time as the full model. The wings column is an earlier version of the surface model with 3 attention blocks instead of 6; its “Latent only” row also has the attention decoder off.</caption>
+    <thead><tr><th>Decoder reads</th><th>Aircraft (surface model)</th><th>Cars (surface model)</th><th>Wings (earlier 3-block version)</th></tr></thead>
+    <tbody><tr class="first"><td>Both</td><td>0.0895</td><td>0.0700</td><td>0.091</td></tr><tr><td>Latent only</td><td>0.0934</td><td>0.0719</td><td>0.099</td></tr>
+    <tr><td>Nearby points only</td><td>0.0958</td><td>0.0707</td><td>0.111</td></tr><tr><td>Neither</td><td>not run</td><td>0.0815</td><td>not reported</td></tr><tr><td>Both, attention decoder off (also removes the fusion step and 3.1M weights)</td><td>0.1056</td><td>0.0899</td><td>not run</td></tr></tbody></table></div>
 
   <h3>Does the JEPA loss help on steady flow?</h3>
   <p><b>The JEPA loss gives no gain on steady flow.</b> With it, the rooms model reaches 0.221 °C on the 24 validation rooms, against 0.181 °C without.</p>
