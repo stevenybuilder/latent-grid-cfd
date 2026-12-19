@@ -238,11 +238,12 @@ summary{cursor:pointer;padding:10px 2px;font-size:16.5px;color:var(--link)}
   </div></details>
 
   <h3>Fewer simulations</h3>
-  <p><b>With half the training wakes, the forecaster loses less accuracy than the Transolver.</b> Trained on 11 wakes, it has lower error on all 5 validation wakes in both step ranges. Three runs of ours agree (0.456 to 0.461 over steps 2–50, 0.602 to 0.609 over steps 51–99). About half of the late-step lead comes from the JEPA loss: without it, error over steps 51–99 rises from 0.604 to 0.741 (two runs each, worse on all 5 wakes), still below the Transolver's 0.862.</p>
+  <p><b>With half the training wakes, the forecaster loses less accuracy than the Transolver.</b> Trained on 11 wakes, it has lower error on all 5 validation wakes in both step ranges. Three runs of ours agree (0.456 to 0.461 over steps 2–50, 0.602 to 0.609 over steps 51–99). Two Transolver runs average 0.524 and 0.777, so ours is 13% and 22% lower; without the one extreme wake, 6% and 9%. Most of the late-step lead comes from the JEPA loss: without it, error over steps 51–99 rises from 0.604 to 0.741 (two runs each, worse on all 5 wakes), close to the Transolver's 0.777.</p>
   <div class="tbl"><table id="t-wakefew"><caption>Validation error on 5 wakes, the wake forecaster (ours) against a Transolver trained here.</caption>
     <thead class="two"><tr><th rowspan="2">Training wakes</th><th colspan="2">Steps 2–50</th><th colspan="2">Steps 51–99</th></tr><tr><th>Ours</th><th>Transolver</th><th>Ours</th><th>Transolver</th></tr></thead>
     <tbody><tr><td>22 (two runs each)</td><td>0.427, 0.430</td><td>0.442, 0.443</td><td>0.545, 0.560</td><td>0.590, 0.612</td></tr>
-    <tr><td>11 (one run each)</td><td>0.460</td><td>0.530</td><td>0.602</td><td>0.862</td></tr></tbody></table></div>
+    <tr><td>11 (ours three runs, Transolver two)</td><td>0.460, 0.456, 0.461</td><td>0.530, 0.518</td><td>0.602, 0.605, 0.609</td><td>0.862, 0.691</td></tr>
+    <tr><td>11, ours without the JEPA loss (two runs)</td><td>0.484, 0.482</td><td></td><td>0.724, 0.758</td><td></td></tr></tbody></table></div>
 
   <h3>Predicting its own future latent</h3>
   <p><b>The JEPA loss slows the growth of error in long wake forecasts.</b> Without it, error over steps 151–300 rises from 0.849 to 1.100. Error is lower with the loss on all 5 validation wakes, though that far out both are worse than predicting the mean flow (0.72); over steps 51–99 ours (0.55) is better than the mean flow (0.72).</p>
@@ -339,7 +340,7 @@ summary{cursor:pointer;padding:10px 2px;font-size:16.5px;color:var(--link)}
     <h4>3D wakes</h4>
     <p>The margin is small and holds only from step 10 to step 99, with one seed per model. The step ranges were chosen after scoring; over steps 2–50 as planned, ours is 0.442 and the Transolver 0.453. Only 10 of the 37 wakes run past step 99.</p>
     <p>Ours was scored in 32-bit and the Transolver in 16-bit. Rescoring the Transolver in 32-bit on all 37 wakes changes nothing (0.272, 0.489 and 0.603 in the first three windows).</p>
-    <p>With 11 training wakes, ours does not reach the Transolver trained on 22 over steps 2–50. One wake accounts for most of the gap over steps 51–99; without it the gap is 0.577 against 0.649.</p>
+    <p>With 11 training wakes, ours does not reach the Transolver trained on 22 over steps 2–50. One wake accounts for much of the gap over steps 51–99, and the Transolver's error on it varies between runs (1.72 and 1.00); without it the two-run means are 0.578 against 0.632.</p>
     <p>The JEPA-loss comparison is on 5 validation wakes, not the held-out set. The dataset saves steps 1–99 of every wake plus one later 100-step block, so the 51–150 row covers steps 51–99 on four of the five wakes, and the last row is whatever part of steps 151–300 each wake's later block covers: a single frame for two of the five wakes. On steady rooms and long-trained 2D flow the JEPA loss gives no gain.</p>
     <p>Closing the early gap: with the model frozen, a small correction head that reads the detail the latent lost from the observed first frame lowers error over steps 2–9 from 0.354 to 0.299 on 5 validation wakes (two runs, same result) and leaves later steps unchanged. It has not been scored on the held-out wakes.</p>
     <p>For scale, the TurtLES paper's best model (CALM-PDE, 320 training wakes, full meshes) reports 0.461 over steps 1–50 and 0.546 over steps 51–150, and its Transolver++ 2.33 and 8.32. Those runs follow a different protocol from ours, so the numbers are not a direct comparison.</p>
