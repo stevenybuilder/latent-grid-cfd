@@ -238,7 +238,7 @@ summary{cursor:pointer;padding:10px 2px;font-size:16.5px;color:var(--link)}
   </div></details>
 
   <h3>Fewer simulations</h3>
-  <p><b>With half the training wakes, the forecaster loses less accuracy than the Transolver.</b> Trained on 11 wakes, it has lower error on all 5 validation wakes in both step ranges.</p>
+  <p><b>With half the training wakes, the forecaster loses less accuracy than the Transolver.</b> Trained on 11 wakes, it has lower error on all 5 validation wakes in both step ranges. Three runs of ours agree (0.456 to 0.461 over steps 2–50, 0.602 to 0.609 over steps 51–99). About half of the late-step lead comes from the JEPA loss: without it, error over steps 51–99 rises from 0.604 to 0.741 (two runs each, worse on all 5 wakes), still below the Transolver's 0.862.</p>
   <div class="tbl"><table id="t-wakefew"><caption>Validation error on 5 wakes, the wake forecaster (ours) against a Transolver trained here.</caption>
     <thead class="two"><tr><th rowspan="2">Training wakes</th><th colspan="2">Steps 2–50</th><th colspan="2">Steps 51–99</th></tr><tr><th>Ours</th><th>Transolver</th><th>Ours</th><th>Transolver</th></tr></thead>
     <tbody><tr><td>22 (two runs each)</td><td>0.427, 0.430</td><td>0.442, 0.443</td><td>0.545, 0.560</td><td>0.590, 0.612</td></tr>
